@@ -291,6 +291,7 @@
         "npj Energy Systems and Resilience",
         "Applied Energy",
         "Energy",
+        "Energy and AI",
         "Energy Conversion and Management",
         "IET Renewable Power Generation",
         "Journal of Energy Storage",
@@ -331,7 +332,7 @@
       ]
     }
   ],
-  "cv_updated": "2026-11-17",
+  "cv_updated": "2026-12-20",
   "additional_reports": [
     {
       "title": "Data-Driven Methods for Secure Low-Inertia Grids",
