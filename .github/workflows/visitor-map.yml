@@ -1,7 +1,8 @@
 name: Refresh private visitor dashboard
 on:
   schedule:
-    - cron: '43 14 * * *'
+    # GitHub can delay or skip a scheduled run. The first success covers the New York day.
+    - cron: '43 10,14,20 * * *'
   workflow_dispatch:
 
 permissions:
@@ -30,13 +31,33 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: '3.13'
+      - name: Check whether the private snapshot is due
+        id: snapshot
+        working-directory: dashboard
+        run: |
+          python - <<'PY'
+          import json
+          import os
+          from datetime import datetime
+          from pathlib import Path
+          from zoneinfo import ZoneInfo
+
+          today = datetime.now(ZoneInfo("America/New_York")).date().isoformat()
+          path = Path("data/locations.json")
+          current = path.exists() and json.loads(path.read_text(encoding="utf-8")).get("end_date") == today
+          refresh = os.environ["GITHUB_EVENT_NAME"] == "workflow_dispatch" or not current
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
+              print(f"refresh={str(refresh).lower()}", file=output)
+          PY
       - name: Read public gazetteer
+        if: steps.snapshot.outputs.refresh == 'true'
         run: |
           mkdir -p "$RUNNER_TEMP/gazetteer"
           for file in cities500.zip admin1CodesASCII.txt; do
             curl -fsSL --retry 3 --max-time 90 "https://download.geonames.org/export/dump/$file" -o "$RUNNER_TEMP/gazetteer/$file"
           done
       - name: Obtain read-only Analytics token
+        if: steps.snapshot.outputs.refresh == 'true'
         id: auth
         uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093
         with:
@@ -46,6 +67,7 @@ jobs:
           access_token_scopes: https://www.googleapis.com/auth/analytics.readonly
           create_credentials_file: false
       - name: Refresh dashboard in its private checkout
+        if: steps.snapshot.outputs.refresh == 'true'
         working-directory: dashboard
         env:
           VISITOR_GAZETTEER: ${{ runner.temp }}/gazetteer
@@ -56,6 +78,7 @@ jobs:
           python scripts/update_visitor_countries.py
           python scripts/render_map.py
       - name: Save to the private repository
+        if: steps.snapshot.outputs.refresh == 'true'
         working-directory: dashboard
         run: |
           test "$(curl -sS --retry 2 --max-time 15 -o /dev/null -w '%{http_code}' https://api.github.com/repos/eetongsu/visitor-map-private)" = 404
