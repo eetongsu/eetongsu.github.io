@@ -19,8 +19,24 @@ jobs:
     timeout-minutes: 10
     steps:
       - name: Verify dashboard is inaccessible anonymously
-        run: |
-          test "$(curl -sS --retry 2 --max-time 15 -o /dev/null -w '%{http_code}' https://api.github.com/repos/eetongsu/visitor-map-private)" = 404
+        run: &verify_private |
+          # Anonymous API calls can be rate-limited. Only a definite 404 permits access.
+          # Never follow a redirect or let a second probe override a visible repository.
+          for delay in 0 5 15; do
+            sleep "$delay"
+            for endpoint in api.github.com/repos github.com; do
+              code=$(curl -q -s --connect-timeout 5 --max-time 15 -H 'Cache-Control: no-cache' \
+                -o /dev/null -w '%{http_code}' "https://$endpoint/eetongsu/visitor-map-private") || code=000
+              echo "Anonymous check via $endpoint: HTTP $code"
+              case "$code" in
+                404) exit 0 ;;
+                000|403|408|429|5[0-9][0-9]) continue ;;
+                *) echo "::error::Unexpected anonymous response. Stopping to protect the dashboard."; exit 1 ;;
+              esac
+            done
+          done
+          echo "::error::Could not confirm dashboard privacy after three attempts."
+          exit 1
       - name: Check out only the private dashboard
         uses: actions/checkout@v7
         with:
@@ -77,11 +93,13 @@ jobs:
           python -m unittest discover -s scripts
           python scripts/update_visitor_countries.py
           python scripts/render_map.py
+      - name: Recheck dashboard privacy before saving
+        if: steps.snapshot.outputs.refresh == 'true'
+        run: *verify_private
       - name: Save to the private repository
         if: steps.snapshot.outputs.refresh == 'true'
         working-directory: dashboard
         run: |
-          test "$(curl -sS --retry 2 --max-time 15 -o /dev/null -w '%{http_code}' https://api.github.com/repos/eetongsu/visitor-map-private)" = 404
           git add -- data/locations.json README.md map.svg interactive-map.html
           if git diff --cached --quiet; then exit 0; fi
           git config user.name 'github-actions[bot]'
