@@ -305,6 +305,7 @@
       "venues": [
         "IEEE Transactions on Control of Network Systems",
         "IEEE Transactions on Artificial Intelligence",
+        "IEEE Transactions on Neural Networks and Learning Systems",
         "IEEE Transactions on Industrial Informatics",
         "IEEE/CAA Journal of Automatica Sinica",
         "Engineering Applications of Artificial Intelligence",
@@ -332,7 +333,7 @@
       ]
     }
   ],
-  "cv_updated": "2026-12-20",
+  "cv_updated": "2026-12-26",
   "additional_reports": [
     {
       "title": "Data-Driven Methods for Secure Low-Inertia Grids",
