@@ -290,6 +290,7 @@
       "venues": [
         "npj Energy Systems and Resilience",
         "Applied Energy",
+        "Applied Thermal Engineering",
         "Energy",
         "Energy and AI",
         "Energy Conversion and Management",
@@ -333,7 +334,7 @@
       ]
     }
   ],
-  "cv_updated": "2026-12-26",
+  "cv_updated": "2027-01-01",
   "additional_reports": [
     {
       "title": "Data-Driven Methods for Secure Low-Inertia Grids",
